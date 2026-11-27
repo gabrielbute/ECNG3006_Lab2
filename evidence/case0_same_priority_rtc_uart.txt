@@ -1,0 +1,24 @@
+=== REAL HARDWARE UART CAPTURE (ATSAMD21G18A / MKR Zero on COM4) ===
+Configuration: CASE 0 - All Tasks Same Priority (1, 1, 1), Run to Completion (configUSE_PREEMPTION = 0)
+----------------------------------------------------------------------------------------------------
+[t=1009 ms] Task3_Serial (EffPrio=1): UART Status Heartbeat (task-delay 1000ms) | Counts(T1=1, T2=1, T3=2) | Pin1=OFF
+[t=1539 ms] Task1_LedOn  (EffPrio=1): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=2, T2=1, T3=2) | Pin1=ON
+[t=2048 ms] Task1_LedOn  (EffPrio=1): 500ms active wait done -> Give mutex & taskYIELD() | Counts(T1=2, T2=1, T3=2) | Pin1=ON
+[t=2059 ms] Task2_LedOff (EffPrio=1): GPIO Pin 1 -> OFF (task-delay 1000ms) | Counts(T1=2, T2=2, T3=2) | Pin1=OFF
+[t=2069 ms] Task3_Serial (EffPrio=1): UART Status Heartbeat (task-delay 1000ms) | Counts(T1=2, T2=2, T3=3) | Pin1=OFF
+[t=3068 ms] Task1_LedOn  (EffPrio=1): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=3, T2=2, T3=3) | Pin1=ON
+[t=3577 ms] Task1_LedOn  (EffPrio=1): 500ms active wait done -> Give mutex & taskYIELD() | Counts(T1=3, T2=2, T3=3) | Pin1=ON
+[t=3588 ms] Task2_LedOff (EffPrio=1): GPIO Pin 1 -> OFF (task-delay 1000ms) | Counts(T1=3, T2=3, T3=3) | Pin1=OFF
+[t=3598 ms] Task3_Serial (EffPrio=1): UART Status Heartbeat (task-delay 1000ms) | Counts(T1=3, T2=3, T3=4) | Pin1=OFF
+[t=4597 ms] Task1_LedOn  (EffPrio=1): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=4, T2=3, T3=4) | Pin1=ON
+[t=5106 ms] Task1_LedOn  (EffPrio=1): 500ms active wait done -> Give mutex & taskYIELD() | Counts(T1=4, T2=3, T3=4) | Pin1=ON
+[t=5117 ms] Task2_LedOff (EffPrio=1): GPIO Pin 1 -> OFF (task-delay 1000ms) | Counts(T1=4, T2=4, T3=4) | Pin1=OFF
+[t=5127 ms] Task3_Serial (EffPrio=1): UART Status Heartbeat (task-delay 1000ms) | Counts(T1=4, T2=4, T3=5) | Pin1=OFF
+[t=6126 ms] Task1_LedOn  (EffPrio=1): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=5, T2=4, T3=5) | Pin1=ON
+[t=6635 ms] Task1_LedOn  (EffPrio=1): 500ms active wait done -> Give mutex & taskYIELD() | Counts(T1=5, T2=4, T3=5) | Pin1=ON
+[t=6646 ms] Task2_LedOff (EffPrio=1): GPIO Pin 1 -> OFF (task-delay 1000ms) | Counts(T1=5, T2=5, T3=5) | Pin1=OFF
+[t=6656 ms] Task3_Serial (EffPrio=1): UART Status Heartbeat (task-delay 1000ms) | Counts(T1=5, T2=5, T3=6) | Pin1=OFF
+[t=7655 ms] Task1_LedOn  (EffPrio=1): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=6, T2=5, T3=6) | Pin1=ON
+[t=8164 ms] Task1_LedOn  (EffPrio=1): 500ms active wait done -> Give mutex & taskYIELD() | Counts(T1=6, T2=5, T3=6) | Pin1=ON
+[t=8175 ms] Task2_LedOff (EffPrio=1): GPIO Pin 1 -> OFF (task-delay 1000ms) | Counts(T1=6, T2=6, T3=6) | Pin1=OFF
+[t=8185 ms] Task3_Serial (EffPrio=1): UART Status Heartbeat (task-delay 1000ms) | Counts(T1=6, T2=6, T3=7) | Pin1=OFF

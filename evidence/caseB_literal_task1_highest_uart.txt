@@ -1,0 +1,22 @@
+=== REAL HARDWARE UART CAPTURE (ATSAMD21G18A / MKR Zero on COM4) ===
+Configuration: CASE (b-literal) - Task 1 Highest (3), Task 2 (2), Task 3 (1), No Priority Inheritance (Preemptive=1, Binary Semaphore)
+----------------------------------------------------------------------------------------------------
+[t=1029 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=2, T2=0, T3=0) | Pin1=ON
+[t=1040 ms] Task1_LedOn  (EffPrio=3): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=3, T2=0, T3=0) | Pin1=ON
+[t=1549 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=3, T2=0, T3=0) | Pin1=ON
+[t=1560 ms] Task1_LedOn  (EffPrio=3): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=4, T2=0, T3=0) | Pin1=ON
+[t=2069 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=4, T2=0, T3=0) | Pin1=ON
+[t=2080 ms] Task1_LedOn  (EffPrio=3): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=5, T2=0, T3=0) | Pin1=ON
+[t=2589 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=5, T2=0, T3=0) | Pin1=ON
+[t=2600 ms] Task1_LedOn  (EffPrio=3): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=6, T2=0, T3=0) | Pin1=ON
+[t=3109 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=6, T2=0, T3=0) | Pin1=ON
+[t=3120 ms] Task1_LedOn  (EffPrio=3): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=7, T2=0, T3=0) | Pin1=ON
+[t=3629 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=7, T2=0, T3=0) | Pin1=ON
+[t=3640 ms] Task1_LedOn  (EffPrio=3): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=8, T2=0, T3=0) | Pin1=ON
+[t=4149 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=8, T2=0, T3=0) | Pin1=ON
+[t=4160 ms] Task1_LedOn  (EffPrio=3): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=9, T2=0, T3=0) | Pin1=ON
+[t=4669 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=9, T2=0, T3=0) | Pin1=ON
+[t=4680 ms] Task1_LedOn  (EffPrio=3): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=10, T2=0, T3=0) | Pin1=ON
+[t=5190 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=10, T2=0, T3=0) | Pin1=ON
+[t=5201 ms] Task1_LedOn  (EffPrio=3): GPIO Pin 1 -> ON  (active wait 500ms) | Counts(T1=11, T2=0, T3=0) | Pin1=ON
+[t=5711 ms] Task1_LedOn  (EffPrio=3): 500ms active wait done -> Give bin-sem & taskYIELD() | Counts(T1=11, T2=0, T3=0) | Pin1=ON

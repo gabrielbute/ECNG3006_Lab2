@@ -1,0 +1,281 @@
+/**
+ * ============================================================================
+ * Lab 2 - Question 5: Inter-Task Communication via FreeRTOS Binary Semaphore
+ * Using pure CMSIS ("sam.h") without Arduino.h
+ *
+ * Replaces the FreeRTOS Mutex with a FreeRTOS Binary Semaphore:
+ *   - xSemaphoreCreateBinary() + initial xSemaphoreGive(xLedSemaphore)
+ *   - Task 1 (vTaskLedOn) and Task 2 (vTaskLedOff) synchronize access to
+ *     Header Pin 1 (PORT_PA23) and Onboard LED (PB08) using xSemaphoreTake()
+ *     and xSemaphoreGive().
+ *   - Distinct Task Priorities (const int):
+ *       PRIORITY_TASK_LED_ON  = 1
+ *       PRIORITY_TASK_LED_OFF = 3
+ *       PRIORITY_TASK_SERIAL  = 2
+ *   - Includes O(1) vApplicationIdleHook() telemetry.
+ * ============================================================================
+ */
+
+#include "sam.h"
+#include <stdint.h>
+#include <stdbool.h>
+#include <stddef.h>
+
+#ifndef SCHEDULER_CASE
+#define SCHEDULER_CASE 4
+#endif
+
+/* FreeRTOS Kernel Includes */
+#include "FreeRTOS.h"
+#include "task.h"
+#include "semphr.h"
+
+#if defined(ENABLE_Q4_TRACE) && (ENABLE_Q4_TRACE == 1)
+/* No-op stubs if compiled against root include/FreeRTOSConfig.h with Q4 trace macros */
+void vTraceTaskBlockedOnMutex(void *pxQueue) { (void)pxQueue; }
+void vTraceTaskBlockedOnDelay(void) {}
+#endif
+
+#define PIN1_MASK           PORT_PA23        /* Header Pin 1 = PA23 */
+#define ONBOARD_LED_MASK    (1UL << 8)       /* Built-in LED = PB08 */
+
+/* Distinct Task Priorities determined by const int */
+const int PRIORITY_TASK_LED_ON  = 1;
+const int PRIORITY_TASK_LED_OFF = 3;
+const int PRIORITY_TASK_SERIAL  = 2;
+
+#define STACK_SIZE_LED_TASKS    ( ( configSTACK_DEPTH_TYPE ) 256 )
+#define STACK_SIZE_SERIAL       ( ( configSTACK_DEPTH_TYPE ) 256 )
+
+/* FreeRTOS Binary Semaphore replacing the Mutex */
+SemaphoreHandle_t xLedSemaphore = NULL;
+
+volatile uint32_t ulTask1Count = 0;
+volatile uint32_t ulTask2Count = 0;
+volatile uint32_t ulTask3Count = 0;
+
+/* IDLE Hook Telemetry (incremented only when ALL app tasks are blocked) */
+volatile uint32_t   ulIdleHookCalls = 0;
+volatile uint32_t   ulIdleTicks     = 0;
+volatile uint32_t   ulIdleWindows   = 0;
+volatile TickType_t xLastIdleTick   = 0;
+volatile bool       bIdleSeen       = false;
+
+extern uint8_t SerialUSB[];
+extern size_t usb_cdc_write(void *this_ptr, const uint8_t *buf, size_t len) __asm__("_ZN7Serial_5writeEPKhj");
+extern bool usb_cdc_dtr(void *this_ptr) __asm__("_ZN7Serial_3dtrEv");
+
+void vApplicationIdleHook(void) {
+    TickType_t xNow = xTaskGetTickCount();
+    ulIdleHookCalls++;
+    if (!bIdleSeen) {
+        bIdleSeen = true;
+        xLastIdleTick = xNow;
+        ulIdleTicks = 1;
+        ulIdleWindows = 1;
+    } else if (xNow != xLastIdleTick) {
+        if ((xNow - xLastIdleTick) > 1U) {
+            ulIdleWindows++;
+        }
+        xLastIdleTick = xNow;
+        ulIdleTicks++;
+    }
+}
+
+static void gpio_init(void) {
+    PORT->Group[0].DIRSET.reg = PIN1_MASK;
+    PORT->Group[0].OUTCLR.reg = PIN1_MASK;
+    PORT->Group[1].DIRSET.reg = ONBOARD_LED_MASK;
+    PORT->Group[1].OUTCLR.reg = ONBOARD_LED_MASK;
+}
+
+static inline void gpio_led_on(void) {
+    PORT->Group[0].OUTSET.reg = PIN1_MASK;
+    PORT->Group[1].OUTSET.reg = ONBOARD_LED_MASK;
+}
+
+static inline void gpio_led_off(void) {
+    PORT->Group[0].OUTCLR.reg = PIN1_MASK;
+    PORT->Group[1].OUTCLR.reg = ONBOARD_LED_MASK;
+}
+
+static inline bool gpio_led_is_on(void) {
+    return (PORT->Group[0].OUT.reg & PIN1_MASK) != 0;
+}
+
+static void uart_init(uint32_t baudrate) {
+    uint32_t timeout;
+    PM->APBCMASK.reg |= PM_APBCMASK_SERCOM5;
+    GCLK->CLKCTRL.reg = GCLK_CLKCTRL_ID(SERCOM5_GCLK_ID_CORE) |
+                        GCLK_CLKCTRL_GEN_GCLK0 |
+                        GCLK_CLKCTRL_CLKEN;
+    timeout = 50000;
+    while (GCLK->STATUS.bit.SYNCBUSY && --timeout);
+
+    PORT->Group[1].PINCFG[22].bit.PMUXEN = 1;
+    PORT->Group[1].PINCFG[23].bit.PMUXEN = 1;
+    PORT->Group[1].PMUX[22 >> 1].reg = PORT_PMUX_PMUXE_D | PORT_PMUX_PMUXO_D;
+
+    SERCOM5->USART.CTRLA.bit.SWRST = 1;
+    timeout = 50000;
+    while ((SERCOM5->USART.CTRLA.bit.SWRST || SERCOM5->USART.SYNCBUSY.bit.SWRST) && --timeout);
+
+    SERCOM5->USART.CTRLA.reg = SERCOM_USART_CTRLA_MODE_USART_INT_CLK |
+                               SERCOM_USART_CTRLA_DORD |
+                               SERCOM_USART_CTRLA_TXPO(1) |
+                               SERCOM_USART_CTRLA_RXPO(3);
+
+    uint64_t baud_reg = 65536ULL - ((65536ULL * 16ULL * (uint64_t)baudrate) / 48000000ULL);
+    SERCOM5->USART.BAUD.reg = (uint16_t)baud_reg;
+
+    SERCOM5->USART.CTRLB.reg = SERCOM_USART_CTRLB_TXEN | SERCOM_USART_CTRLB_RXEN;
+    timeout = 50000;
+    while (SERCOM5->USART.SYNCBUSY.bit.CTRLB && --timeout);
+
+    SERCOM5->USART.CTRLA.bit.ENABLE = 1;
+    timeout = 50000;
+    while (SERCOM5->USART.SYNCBUSY.bit.ENABLE && --timeout);
+}
+
+static void uart_putc(char c) {
+    uint32_t timeout = 50000;
+    while (!(SERCOM5->USART.INTFLAG.reg & SERCOM_USART_INTFLAG_DRE) && --timeout);
+    if (timeout > 0) {
+        SERCOM5->USART.DATA.reg = (uint16_t)c;
+    }
+}
+
+static void uart_puts(const char *str) {
+    const char *p = str;
+    size_t len = 0;
+    while (*p) {
+        uart_putc(*p++);
+        len++;
+    }
+    if (len > 0 && usb_cdc_dtr(SerialUSB)) {
+        usb_cdc_write(SerialUSB, (const uint8_t *)str, len);
+    }
+}
+
+static void uart_put_uint(uint32_t val) {
+    char buf[12];
+    int i = 11;
+    buf[i] = '\0';
+    if (val == 0) {
+        uart_puts("0");
+        return;
+    }
+    while (val > 0 && i > 0) {
+        buf[--i] = (char)('0' + (val % 10));
+        val /= 10;
+    }
+    uart_puts(&buf[i]);
+}
+
+static void log_event(const char *task_tag, const char *event_msg) {
+    UBaseType_t uxEffPrio = uxTaskPriorityGet(NULL);
+    uart_puts("[t=");
+    uart_put_uint((uint32_t)xTaskGetTickCount());
+    uart_puts(" ms] ");
+    uart_puts(task_tag);
+    uart_puts(" (EffPrio=");
+    uart_put_uint((uint32_t)uxEffPrio);
+    uart_puts(",IPC=BinSem): ");
+    uart_puts(event_msg);
+    uart_puts(" | Runs(T1=");
+    uart_put_uint(ulTask1Count);
+    uart_puts(",T2=");
+    uart_put_uint(ulTask2Count);
+    uart_puts(",T3=");
+    uart_put_uint(ulTask3Count);
+    uart_puts(") | IdleHook(calls=");
+    uart_put_uint(ulIdleHookCalls);
+    uart_puts(",ticks=");
+    uart_put_uint(ulIdleTicks);
+    uart_puts(",windows=");
+    uart_put_uint(ulIdleWindows);
+    uart_puts(") | Pin1=");
+    uart_puts(gpio_led_is_on() ? "ON\r\n" : "OFF\r\n");
+}
+
+void vTaskLedOn(void *pvParameters) {
+    (void) pvParameters;
+    for (;;) {
+        if (xSemaphoreTake(xLedSemaphore, portMAX_DELAY) == pdTRUE) {
+            ulTask1Count++;
+            gpio_led_on();
+            log_event("Task1_LedOn ", "xSemaphoreTake() OK -> GPIO Pin 1 ON (active wait 500ms)");
+
+            TickType_t xStartTick = xTaskGetTickCount();
+            const TickType_t xWaitTicks = pdMS_TO_TICKS(500);
+            while ((xTaskGetTickCount() - xStartTick) < xWaitTicks) {
+                __asm volatile("nop");
+            }
+
+            log_event("Task1_LedOn ", "500ms active wait done -> xSemaphoreGive() & taskYIELD()");
+            xSemaphoreGive(xLedSemaphore);
+        }
+        taskYIELD();
+    }
+}
+
+void vTaskLedOff(void *pvParameters) {
+    (void) pvParameters;
+    for (;;) {
+        if (xSemaphoreTake(xLedSemaphore, portMAX_DELAY) == pdTRUE) {
+            ulTask2Count++;
+            gpio_led_off();
+            log_event("Task2_LedOff", "xSemaphoreTake() OK -> GPIO Pin 1 OFF (task-delay 1000ms)");
+
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            xSemaphoreGive(xLedSemaphore);
+        }
+        vTaskDelay(pdMS_TO_TICKS(100));
+    }
+}
+
+void vTaskSerialStatus(void *pvParameters) {
+    (void) pvParameters;
+    for (;;) {
+        ulTask3Count++;
+        log_event("Task3_Serial", "UART Status Heartbeat (task-delay 1000ms)");
+        vTaskDelay(pdMS_TO_TICKS(1000));
+    }
+}
+
+void app_init(void) {
+    gpio_init();
+    uart_init(115200);
+
+    /* Binary semaphore starts empty; give once so the resource token is available */
+    xLedSemaphore = xSemaphoreCreateBinary();
+    if (xLedSemaphore != NULL) {
+        if (xSemaphoreGive(xLedSemaphore) == pdTRUE) {
+            xTaskCreate(vTaskLedOn,        "Task_LedOn",  STACK_SIZE_LED_TASKS, NULL, PRIORITY_TASK_LED_ON,  NULL);
+            xTaskCreate(vTaskLedOff,       "Task_LedOff", STACK_SIZE_LED_TASKS, NULL, PRIORITY_TASK_LED_OFF, NULL);
+            xTaskCreate(vTaskSerialStatus, "Task_Serial", STACK_SIZE_SERIAL,    NULL, PRIORITY_TASK_SERIAL,  NULL);
+            vTaskStartScheduler();
+        }
+    }
+    for (;;);
+}
+
+extern void xPortSysTickHandler(void);
+int sysTickHook(void) {
+    if (xTaskGetSchedulerState() != taskSCHEDULER_NOT_STARTED) {
+        xPortSysTickHandler();
+    }
+    return 0;
+}
+
+#ifndef ARDUINO
+int main(void) {
+    SystemInit();
+    app_init();
+    while (1);
+    return 0;
+}
+#else
+void setup(void) { app_init(); }
+void loop(void) {}
+#endif
