@@ -5,7 +5,7 @@
 **IPC Mechanism Used:** FreeRTOS **Binary Semaphore** (`xSemaphoreCreateBinary()`, `xSemaphoreTake()`, `xSemaphoreGive()`)  
 **Source Code:** [`src/app/q5_main.c`](../src/app/q5_main.c) / [`questions/q5_main.c`](../questions/q5_main.c) | [`src/app/FreeRTOSConfig.h`](../src/app/FreeRTOSConfig.h)  
 **Compiled Binary:** [`binaries/q5_binary_semaphore.bin`](../binaries/q5_binary_semaphore.bin) ([`.elf`](../binaries/q5_binary_semaphore.elf))  
-**Hardware Demonstration Video (<5 MB):** [`evidence/demo_video.mp4`](./demo_video.mp4) (`3.89 MB`)
+**Capture Video (Placeholder):** [`evidence/q5_capture_video.mp4`](./q5_capture_video.mp4)
 
 ---
 

@@ -19,7 +19,7 @@
 
 ## 2. Live Hardware Evidence: Serial UART Captures & Video
 
-- **Demonstration Video (<5 MB):** [`evidence/demo_video.mp4`](./demo_video.mp4) (`3.89 MB`)
+- **Capture Video (Placeholder):** [`evidence/q3_capture_video.mp4`](./q3_capture_video.mp4)
 
 ### 2.1 Baseline: All Three Tasks at the SAME Priority (`1, 1, 1`) — Run to Completion (`configUSE_PREEMPTION = 0`)
 - **Capture File:** [`case0_same_priority_rtc_uart.txt`](./case0_same_priority_rtc_uart.txt)

@@ -3,7 +3,8 @@
 **Platform:** Arduino MKR Zero (`ATSAMD21G18A` — ARM Cortex-M0+ @ 48 MHz)  
 **Toolchain:** GCC (`arm-none-eabi-gcc`) with pure CMSIS (`sam.h`) register-level GPIO & SERCOM5 UART (`115200` baud + USB CDC mirror)  
 **Kernel Mechanism Chosen:** FreeRTOS **IDLE Hook** (`configUSE_IDLE_HOOK = 1`, `vApplicationIdleHook()`)  
-**Source Code:** [`src/app/q4_main.c`](../src/app/q4_main.c) / [`questions/q4_main.c`](../questions/q4_main.c) | [`src/app/FreeRTOSConfig.h`](../src/app/FreeRTOSConfig.h)
+**Source Code:** [`src/app/q4_main.c`](../src/app/q4_main.c) / [`questions/q4_main.c`](../questions/q4_main.c) | [`src/app/FreeRTOSConfig.h`](../src/app/FreeRTOSConfig.h)  
+**Capture Video (Placeholder):** [`evidence/q4_capture_video.mp4`](./q4_capture_video.mp4)
 
 ---
 
